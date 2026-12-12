@@ -2,6 +2,8 @@
 
 **Question:** At equal training compute, what happens to math and Python accuracy when we replace 20% of FineWeb intake with one domain source?
 
+The team later selected math_30 for the final run after additional reported RL comparisons. See [final data preparation](final_data_preparation.md) for the current handoff. The table below records our original hypotheses.
+
 ## Runs and hypotheses
 
 | Run | FineWeb / FineMath / CodeParrot | Hypothesis |
