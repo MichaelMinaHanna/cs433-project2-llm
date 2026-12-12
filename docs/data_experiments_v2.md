@@ -14,7 +14,7 @@ We trained two pretraining/SFT runs per mixture at approximately 35% of the budg
 | math_code_20 | Scratch | math and code targets | Optional; changes two sources versus baseline |
 | Final candidate | Scratch | selected recipe and larger budget | Changes training length and potentially SFT/RL; report separately from controlled ablations |
 
-We will first collect the ledgers and per-item results, then prioritize a matched-compute Magicoder SFT test and, if GPU time allows, math_30 or math_40. Freeze the final recipe in time to rebuild, package, check fingerprints, and submit by December 17 at 16:00, as reported by the team.
+Update, December 12: the team selected math_30 for the final run after the reported longer-RL comparisons. See [final data preparation](final_data_preparation.md) for the current handoff. The earlier proposed comparisons remain below as the historical plan. Collect the ledgers and per-item results for verification. Freeze the final recipe in time to rebuild, package, check fingerprints, and submit by December 17 at 16:00, as reported by the team.
 
 ## Team responsibilities
 
