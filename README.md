@@ -1,4 +1,4 @@
-# CS-433 Project 2, Option A: Compute-Limited LLM Training for Math & Code
+<img width="1031" height="167" alt="image" src="https://github.com/user-attachments/assets/74fc1118-effc-4f6f-8293-343ac78c611c" /># CS-433 Project 2, Option A: Compute-Limited LLM Training for Math & Code
 
 You get a fixed compute budget, counted in FLOPs, and an empty model. With that budget you train a small
 language model **from scratch**, to score as high as possible on a **hidden** suite of grade-school math and basic
@@ -19,6 +19,52 @@ The code is a stripped-down, adapted fork of [nanochat](https://github.com/karpa
 
 > The full project description (rules, grading rubric, deadlines) is in the PDF handout. This README covers the code.
 > If they disagree, the PDF wins.
+
+---
+
+## Our Project: Data Mixtures Under a Compute Budget
+
+We studied how replacing general web text with mathematical text or Python code affects math and coding accuracy at fixed training compute. We kept the course d12 Transformer (about 110M matrix parameters), fixed tokenizer, 1,024-token context and core training recipe across the controlled comparisons. The training cap is 3e18 FLOPs.
+
+| Experiment | FineWeb | FineMath | CodeParrot |
+|---|---:|---:|---:|
+| [baseline](configs/mixtures/baseline.json) | 100% | 0% | 0% |
+| [code_20](configs/mixtures/code_20.json) | 80% | 0% | 20% |
+| [math_20](configs/mixtures/math_20.json) | 80% | 20% | 0% |
+| [math_30](configs/mixtures/math_30.json) | 70% | 30% | 0% |
+| [math_40](configs/mixtures/math_40.json) | 60% | 40% | 0% |
+
+We ran each small-scale mixture twice at 2,520 pretraining steps. These percentages are token intake targets before packing and cropping. After RL with 50M math and 50M code tokens, the mean validation scores were 25 for math_20, 28.7 for math_30 and 24.5 for math_40 (two independent pipelines each). We selected math_30 for its highest mean. Math_40 had a slightly lower SFT validation bpb. At full budget (6,700 steps), GSM8K and Python Math improved over the small-scale runs while arithmetic accuracy fell after RL; the three RL runs from the same SFT checkpoint scored 25, 26 and 25.
+
+### Final recipe and experiment runner
+
+The [final data config](configs/data/project2_final_15.json) keeps four canonical FineWeb shards for pretraining and tokenizer training. It expands FineMath from five to fifteen shards to increase the supply of distinct text and reduce expected repetition during the longer run. The final recipe uses 6,700 pretraining steps, standard SFT with GSM8K, MBPP, TinyGSM (21,000-document cap) and SmolTalk, and RL targets of 50 million math and 50 million code tokens. See the [final data preparation notes](docs/final_data_preparation.md) for cache isolation and fingerprints, and the [initial](docs/pretraining_mixture_experiments.md) and [V2](docs/data_experiments_v2.md) experiment notes for earlier comparisons.
+
+The whole recipe is in the experiment runner [`runs/experiment.sh`](runs/experiment.sh): data preparation, tokenizer, pretraining, SFT, RL, evaluation and packaging, with the exact flags we used. Run it from the repository root on a fresh cache:
+
+```bash
+NANOCHAT_BASE_DIR=/path/to/fresh/cache NPROC=1 bash runs/experiment.sh
+```
+
+It takes about 12 hours on one NVIDIA L40S (`NPROC=1`). The optional `TAG` variable sets the checkpoint tag (default `project2_final_math30`).
+
+### Reproduction and submission status
+
+**Submitted model:** `rl:project2_final_math30_rl_5e7_b:2038` (full-budget pipeline, RL run b). Packaged with:
+
+This checkpoint was produced by the same commands as the runner (same data, pretraining and SFT; the RL command was run three times from the same SFT checkpoint, runs a/b/c, with only the output tag changed). We submit run b, selected on the validation suite.
+
+```bash
+python -m scripts.make_submission --model rl:project2_final_math30_rl_5e7_b \
+    --runner runs/experiment.sh --out submission/
+python -m scripts.evaluate --submission submission/
+```
+
+The evaluator reports a validation score of **25.76** (arithmetic 22.5%, GSM8K easy 25.9%, Python Math 52.5%, MBPP easy 2.2%) and `status: OK, within budget`. Compute from the checkpoint ledger: C_pretrain 2.718e18, C_SFT 3.449e16, C_RL 1.081e17, **C_total 2.861e18 FLOPs (95.36% of B)**, C_data 0.
+
+**Reproduction check.** We ran `runs/experiment.sh` end to end on a fresh cache (one L40S, 12 h). It reproduced the ledger (2.860e18 FLOPs; the small RL difference comes from generation lengths), the SFT validation bpb (0.4015 vs. 0.4018) and a validation score of 23 (vs. 26), within the RL run-to-run noise we measured (scores between 22 and 33 at small scale).
+
+**Submission package:** the `submission/` directory (checkpoint, tokenizer, ledger, data manifest, Data Card, runner) is too large for GitHub. Download link: https://drive.google.com/file/d/1buq8EwA0IowPet7PrRI_CloemTfP2ylW/view?usp=sharing
 
 ---
 
