@@ -22,6 +22,58 @@ The code is a stripped-down, adapted fork of [nanochat](https://github.com/karpa
 
 ---
 
+## Our Project: Data Mixtures Under a Compute Budget
+
+We studied how replacing general web text with mathematical text or Python code affects math and coding accuracy at fixed training compute. We kept the course d12 Transformer (about 110M matrix parameters), fixed tokenizer, 1,024-token context and core training recipe across the controlled comparisons. The training cap is 3e18 FLOPs.
+
+| Experiment | FineWeb | FineMath | CodeParrot |
+|---|---:|---:|---:|
+| [baseline](configs/mixtures/baseline.json) | 100% | 0% | 0% |
+| [code_20](configs/mixtures/code_20.json) | 80% | 0% | 20% |
+| [math_20](configs/mixtures/math_20.json) | 80% | 20% | 0% |
+| [math_30](configs/mixtures/math_30.json) | 70% | 30% | 0% |
+| [math_40](configs/mixtures/math_40.json) | 60% | 40% | 0% |
+
+We ran each small-scale mixture twice at 2,520 pretraining steps. These percentages are token intake targets before packing and cropping. The team reported mean scores after longer RL of about 24.6 for math_20, 28.5–28.7 for math_30, and 24.5 for math_40. We selected math_30 for its highest reported mean in that comparison. Math_40 had slightly lower SFT validation loss. The longer final runs reportedly improved GSM8K and Python Math relative to the shorter math_30 runs, while arithmetic accuracy fell after RL. Final RL scores were about 25–26.
+
+### Final recipe and stage commands
+
+The [final data config](configs/data/project2_final_15.json) keeps four canonical FineWeb shards for pretraining and tokenizer training. It expands FineMath from five to fifteen shards to increase the supply of distinct text and reduce expected repetition during the longer run. The final recipe uses 6,700 pretraining steps, standard SFT with GSM8K, MBPP, TinyGSM (21,000-document cap) and SmolTalk, and RL targets of 50 million math and 50 million code tokens. See the [final data preparation notes](docs/final_data_preparation.md) for cache isolation and fingerprints, and the [initial](docs/pretraining_mixture_experiments.md) and [V2](docs/data_experiments_v2.md) experiment notes for earlier comparisons.
+
+These single-GPU stage commands use the reported final recipe. Run from the repository root in a CUDA environment. Set `NANOCHAT_BASE_DIR` to a new scratch cache and `RUN_TAG` to a fresh checkpoint tag. See [Setup](#2-setup) for environment details.
+
+```bash
+uv sync --extra gpu
+source .venv/bin/activate
+export NANOCHAT_BASE_DIR="${NANOCHAT_BASE_DIR:?Set a fresh scratch path first}"
+
+python -m scripts.prepare_data --config configs/data/project2_final_15.json
+python -m scripts.tok_train
+python -m scripts.prepare_data --rl
+python -m scripts.base_train --depth 12 --max-seq-len 1024 --window-pattern L \
+    --batch-size 512 --num-iterations 6700 --mixture configs/mixtures/math_30.json \
+    --model-tag "${RUN_TAG:?Set a fresh checkpoint tag first}"
+python -m scripts.chat_sft --model-tag "$RUN_TAG" \
+    --mixture 'gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1'
+python -m scripts.chat_rl --model-tag "$RUN_TAG" --math-tokens 5e7 --code-tokens 5e7
+```
+
+### Reproduction and submission status
+
+The required `runs/experiment.sh` is still pending in this checkout. Once added, set `NPROC` to the GPU count recorded for the final run and run `bash runs/experiment.sh` from the repository root with a fresh scratch cache. The runner must rebuild the model and package the selected checkpoint. Fresh-cache reproduction remains unverified.
+
+Once the runner is available, set `FINAL_MODEL` to the selected RL checkpoint spec (format `rl:tag:step`) and use the official tools:
+
+```bash
+python -m scripts.make_submission --model "${FINAL_MODEL:?Set the selected RL checkpoint spec}" \
+    --runner runs/experiment.sh --out submission/
+python -m scripts.evaluate --submission submission/
+```
+
+The package includes the checkpoint, tokenizer, compute ledger, data manifest and Data Card. Compare the generated fingerprints against the checkpoint ledger, complete the Data Card source descriptions, and verify document counts, contamination removals and data-selection FLOPs against the final manifests. The selected checkpoint, verified ledger, final package location and submission revision still need confirmation. See [Making a submission](#9-making-a-submission) for the course checks.
+
+---
+
 ## Contents
 
 1. [The task in one formula](#1-the-task-in-one-formula)
