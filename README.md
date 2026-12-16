@@ -64,7 +64,7 @@ The evaluator reports a validation score of **25.76** (arithmetic 22.5%, GSM8K e
 
 **Reproduction check.** We ran `runs/experiment.sh` end to end on a fresh cache (one L40S, 12 h). It reproduced the ledger (2.860e18 FLOPs; the small RL difference comes from generation lengths), the SFT validation bpb (0.4015 vs. 0.4018) and a validation score of 23 (vs. 26), within the RL run-to-run noise we measured (scores between 22 and 33 at small scale).
 
-**Submission package:** the `submission/` directory (checkpoint, tokenizer, ledger, data manifest, Data Card, runner) is too large for GitHub. Download link: LINK_GOOGLE_DRIVE
+**Submission package:** the `submission/` directory (checkpoint, tokenizer, ledger, data manifest, Data Card, runner) is too large for GitHub. Download link: https://drive.google.com/file/d/1buq8EwA0IowPet7PrRI_CloemTfP2ylW/view?usp=sharing
 
 ---
 
